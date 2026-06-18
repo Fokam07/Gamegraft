@@ -1,0 +1,62 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  // URL poolée (PgBouncer) utilisée par l'app en runtime
+  url       = env("DATABASE_URL")
+  // URL directe utilisée par Prisma pour les migrations et le seed
+  directUrl = env("DIRECT_URL")
+}
+
+model Pole {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  color       String
+  description String?
+  jobs        Job[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("poles")
+}
+
+model Job {
+  id          String   @id @default(cuid())
+  title       String   @unique
+  description String
+  salary      Int
+  hardSkills  String[]
+  softSkills  String[]
+  poleId      String
+  pole        Pole     @relation(fields: [poleId], references: [id], onDelete: Cascade)
+
+  // Relations sortantes (ce job est la source)
+  relationsAsSource JobRelation[] @relation("SourceJob")
+  // Relations entrantes (ce job est la cible)
+  relationsAsTarget JobRelation[] @relation("TargetJob")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("jobs")
+}
+
+model JobRelation {
+  id            String @id @default(cuid())
+  sourceJobId   String
+  targetJobId   String
+  label         String
+
+  sourceJob     Job    @relation("SourceJob", fields: [sourceJobId], references: [id], onDelete: Cascade)
+  targetJob     Job    @relation("TargetJob", fields: [targetJobId], references: [id], onDelete: Cascade)
+
+  createdAt     DateTime @default(now())
+
+  @@unique([sourceJobId, targetJobId])
+  @@map("job_relations")
+}
